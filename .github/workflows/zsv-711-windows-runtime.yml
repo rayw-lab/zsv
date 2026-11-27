@@ -1,0 +1,46 @@
+name: zsv #711 Windows runtime smoke test
+
+on:
+  push:
+    branches:
+      - codex/zsv-711-windows-runtime-20261127
+    paths:
+      - .github/workflows/zsv-711-windows-runtime.yml
+
+permissions:
+  contents: read
+
+jobs:
+  windows-shared-library:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - name: Check Windows host
+        shell: pwsh
+        run: |
+          if ($env:RUNNER_OS -ne 'Windows') { throw 'A Windows runner is required' }
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, OSArchitecture | Format-List
+      - name: Check out the PR commit
+        uses: actions/checkout@v7
+        with:
+          ref: 589acf1a7f863530f127bcab0882c0ecf3397689
+          persist-credentials: false
+      - name: Install MSYS2 UCRT64 toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: >-
+            git
+            make
+            mingw-w64-ucrt-x86_64-gcc
+      - name: Build, install, and run the shared library consumer
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "589acf1a7f863530f127bcab0882c0ecf3397689"
+          uname -srm
+          gcc --version
+          make --version
+          make test-shared-lib CC=gcc
+          git diff --exit-code
