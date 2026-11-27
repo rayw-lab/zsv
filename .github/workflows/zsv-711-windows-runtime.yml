@@ -1,4 +1,4 @@
-name: zsv #711 Windows runtime smoke test
+name: "zsv #711 Windows runtime smoke test"
 
 on:
   push:
@@ -14,6 +14,10 @@ jobs:
   windows-shared-library:
     runs-on: windows-2025
     timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
     steps:
       - name: Check Windows host
         shell: pwsh
@@ -42,5 +46,6 @@ jobs:
           uname -srm
           gcc --version
           make --version
+          git diff --exit-code
           make test-shared-lib CC=gcc
           git diff --exit-code
